@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+    match /databases/{database}/documents {
+        match /notes/{noteId} {
+            function isVerifiedUser() {
+                return request.auth != null
+                    && request.auth.token.email_verified == true
+                    && request.auth.token.email is string;
+            }
+
+            function validNote() {
+                let data = request.resource.data;
+                return data.keys().hasAll(['title', 'content', 'userId', 'createdAt'])
+                    && data.keys().hasOnly(['title', 'content', 'userId', 'createdAt'])
+                    && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+                    && data.content is string && data.content.size() > 0 && data.content.size() <= 20000
+                    && data.userId is string && data.userId == request.auth.uid
+                    && data.createdAt is timestamp;
+            }
+
+            allow read, delete: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+            allow create: if isVerifiedUser() && validNote()
+                && request.resource.data.createdAt == request.time;
+            allow update: if isVerifiedUser() && resource.data.userId == request.auth.uid
+                && validNote() && request.resource.data.createdAt == resource.data.createdAt;
+        }
+    }
+}
