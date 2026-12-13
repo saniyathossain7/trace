@@ -2,6 +2,8 @@
 
 A private debugging notebook for recording errors, root causes, fixes and lessons learned.
 
+**Live:** [trace-tan-five.vercel.app](https://trace-tan-five.vercel.app/)
+
 ## Features
 
 - Email registration, verification, sign-in and password recovery

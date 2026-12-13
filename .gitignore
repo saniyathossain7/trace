@@ -7,3 +7,6 @@ dist/
 .firebaserc
 firebase-debug.log*
 .DS_Store
+
+# Firebase emulator logs
+*-debug.log
