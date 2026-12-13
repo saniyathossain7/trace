@@ -8,8 +8,8 @@ export default function Home({ user }) {
                 <p className="eyebrow"><span className="status-dot" /> A NOTEBOOK FOR DEVELOPERS</p>
                 <h1>Every bug teaches<br className="hidden sm:block" /> something<span className="accent">.</span></h1>
                 <p className="hero-lead">Keep a record of the errors you encounter, the fixes that work, and the things you learn along the way.</p>
-                <div className="flex flex-wrap gap-3 mt-7"><Link className="btn btn-primary btn-md" to={user ? "/dashboard" : "/register"}>{user ? "Open workspace" : "Start your notebook"} <span aria-hidden="true">↗</span></Link>{!user && <Link className="btn btn-outline btn-md" to="/login">Sign in</Link>}</div>
-                <p className="text-xs muted mt-5">Your notes are private and tied to your account.</p>
+                <div className="flex flex-wrap gap-3 mt-7"><Link className="btn btn-primary btn-md" to={user ? "/dashboard" : "/register"}>{user ? "Open workspace" : "Start your notebook"} <span aria-hidden="true">↗</span></Link>{!user && <Link className="btn btn-outline btn-md" to="/login">Sign in</Link>}<Link className="btn btn-outline btn-md" to="/demo">Explore sample notebook</Link></div>
+                <p className="text-xs muted mt-5">A campus workspace for developers with verified academic email accounts under ac.bd.</p>
             </div>
             <Card className="example-card">
                 <div className="panel-top"><span className="eyebrow">EXAMPLE NOTE / 01</span><span className="example-label">Sample</span></div>

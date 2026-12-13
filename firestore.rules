@@ -2,10 +2,11 @@ rules_version = '2';
 service cloud.firestore {
     match /databases/{database}/documents {
         match /notes/{noteId} {
-            function isVerifiedUser() {
+            function isInstitutionalUser() {
                 return request.auth != null
                     && request.auth.token.email_verified == true
-                    && request.auth.token.email is string;
+                    && request.auth.token.email is string
+                    && request.auth.token.email.matches('^[^\\s@]+@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[aA][cC]\\.[bB][dD]$');
             }
 
             function validNote() {
@@ -18,10 +19,10 @@ service cloud.firestore {
                     && data.createdAt is timestamp;
             }
 
-            allow read, delete: if isVerifiedUser() && resource.data.userId == request.auth.uid;
-            allow create: if isVerifiedUser() && validNote()
+            allow read, delete: if isInstitutionalUser() && resource.data.userId == request.auth.uid;
+            allow create: if isInstitutionalUser() && validNote()
                 && request.resource.data.createdAt == request.time;
-            allow update: if isVerifiedUser() && resource.data.userId == request.auth.uid
+            allow update: if isInstitutionalUser() && resource.data.userId == request.auth.uid
                 && validNote() && request.resource.data.createdAt == resource.data.createdAt;
         }
     }

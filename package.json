@@ -7,7 +7,9 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
-        "test": "node --test"
+        "test": "node --test",
+        "dev:mp5": "vite --mode mp5",
+        "build:mp5": "vite build --mode mp5"
     },
     "dependencies": {
         "class-variance-authority": "^0.7.1",

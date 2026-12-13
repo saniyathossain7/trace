@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { initializeAuth, indexedDBLocalPersistence, inMemoryPersistence, onIdTokenChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signOut, sendPasswordResetEmail } from "firebase/auth";
 import { getFirestore, collection, query, where, getDocsFromServer, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
-import { canAccess, isValidEmail } from "./auth.js";
+import { canAccess, isAcBdEmail } from "./auth.js";
 import { validateNote } from "./notes.js";
 
 const config = {
@@ -13,6 +13,7 @@ const config = {
     appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
+export const previewMode = false;
 export const configured = Object.values(config).every(value => value && !value.startsWith("your-"));
 let auth = null;
 let db = null;
@@ -31,7 +32,7 @@ function requireConfig() {
 }
 
 function normalizedEmail(email) {
-    if (!isValidEmail(email)) throw new Error("Enter a valid email address.");
+    if (!isAcBdEmail(email)) throw new Error("Use an institutional email under ac.bd.");
     return email.trim().toLowerCase();
 }
 
@@ -61,7 +62,7 @@ export async function login(email, password) {
     const credential = await signInWithEmailAndPassword(auth, normalizedEmail(email), password);
     if (!canAccess(credential.user)) {
         await signOut(auth);
-        throw new Error("Verify your email before signing in. You can resend the verification link below.");
+        throw new Error("Verify your institutional email before signing in. You can resend the verification link below.");
     }
 }
 

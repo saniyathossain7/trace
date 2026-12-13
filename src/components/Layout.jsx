@@ -6,7 +6,7 @@ export function Brand() {
     return <Link to="/" className="brand"><img src="/favicon.svg" alt="" width="31" height="31" /> trace<span>.</span></Link>;
 }
 
-export function PublicLayout({ user }) {
+export function PublicLayout({ user, previewMode }) {
     return <div className="site-shell">
         <header className="site-header"><div className="wrap header-inner">
             <Brand />
@@ -17,12 +17,13 @@ export function PublicLayout({ user }) {
                 </>}
             </nav>
         </div></header>
+        {previewMode && <p className="preview-banner" role="status">Frontend preview · No real accounts or cloud storage</p>}
         <main className="flex-1"><Outlet /></main>
         <footer className="site-footer"><div className="wrap flex flex-wrap items-center justify-between gap-3"><span>Trace / Debugging notebook</span><span>Private notes, searchable fixes</span></div></footer>
     </div>;
 }
 
-export function WorkspaceLayout({ user, onSignOut, children }) {
+export function WorkspaceLayout({ user, onSignOut, previewMode, children }) {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [online, setOnline] = useState(navigator.onLine);
@@ -50,7 +51,8 @@ export function WorkspaceLayout({ user, onSignOut, children }) {
             </nav>
             <div className="account"><span className="account-email" title={user.email}>{user.email}</span><Button variant="outline" size="sm" onClick={handleSignOut} disabled={busy}>{busy ? "Signing out…" : "Sign out"}</Button></div>
         </div></header>
-        {!online && <p className="connection-banner" role="status">You appear to be offline. Reconnect before saving or deleting notes.</p>}
+        {previewMode && <p className="preview-banner" role="status">Frontend preview · Notes and session reset on refresh</p>}
+        {!previewMode && !online && <p className="connection-banner" role="status">You appear to be offline. Reconnect before saving or deleting notes.</p>}
         {error && <p className="wrap message error" role="alert">{error}</p>}
         <main className="wrap workspace-main flex-1">{children}</main>
         <footer className="site-footer"><div className="wrap flex flex-wrap justify-between gap-2"><span>Trace / Personal workspace</span><span>Private workspace</span></div></footer>

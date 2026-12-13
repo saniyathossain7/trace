@@ -125,3 +125,5 @@ label { display: block; font-size: .84rem; font-weight: 600; margin-bottom: 8px;
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
 .public-link.active, .header-inner nav .btn.active { color: var(--accent); border-color: var(--accent); }
+
+.preview-banner { text-align: center; padding: 8px 14px; background: #24362a; color: var(--accent); font-size: .78rem; }

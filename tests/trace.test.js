@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isValidEmail, canAccess, authMessage } from "../src/lib/auth.js";
+import { isValidEmail, isAcBdEmail, canAccess, authMessage } from "../src/lib/auth.js";
 import { validateNote, noteTime, filterNotes, noteStats, wordCount, noteError } from "../src/lib/notes.js";
+import * as preview from "../src/lib/preview.js";
 
 const records = [
     { id: "1", title: "React state", content: "Avoid mutating arrays", createdAt: Date.UTC(2026, 10, 20) },
@@ -9,21 +10,19 @@ const records = [
     { id: "3", title: "API", content: "React fetch", createdAt: Date.UTC(2026, 11, 3) }
 ];
 
-test("email validation accepts addresses from different domains", () => {
-    for (const value of ["a@gmail.com", "dev@outlook.com", "A@EXAMPLE.ORG", "  a@sub.example.com ", "first+tag@example.co.uk"])
-        assert.equal(isValidEmail(value), true);
+test("institutional emails include base domain, subdomains and uppercase", () => {
+    for (const value of ["a@ac.bd", "student@iiuc.ac.bd", "A@CSE.IIUC.AC.BD", "  a@iiuc.ac.bd "]) assert.equal(isAcBdEmail(value), true);
 });
-test("email validation rejects malformed addresses", () => {
-    for (const value of ["a@", "@example.com", "a@.com", "a@@example.com", "a b@example.com", "a@-example.com", "a@example-.com", "a@example..com", "", null])
-        assert.equal(isValidEmail(value), false);
+test("reject external and lookalike domains", () => {
+    for (const value of ["a@gmail.com", "a@evilac.bd", "a@ac.bd.evil.com", "a@.ac.bd", "a@@iiuc.ac.bd", "a b@iiuc.ac.bd", "a@-x.ac.bd", "a@x-.ac.bd", "a@x..ac.bd", "", null]) assert.equal(isAcBdEmail(value), false);
 });
-test("workspace requires a verified email account", () => {
+test("workspace requires a verified institutional account", () => {
     assert.equal(canAccess(null), false);
-    assert.equal(canAccess({ email: "a@example.com", emailVerified: false }), false);
-    assert.equal(canAccess({ email: "a@gmail.com", emailVerified: true }), true);
-    assert.equal(canAccess({ email: "a@outlook.com", emailVerified: true }), true);
-    assert.equal(canAccess({ email: null, emailVerified: true }), false);
-    assert.equal(canAccess({ email: "a@example.com", emailVerified: "true" }), false);
+    assert.equal(canAccess({ email: "a@iiuc.ac.bd", emailVerified: false }), false);
+    assert.equal(canAccess({ email: "a@gmail.com", emailVerified: true }), false);
+    assert.equal(canAccess({ email: "a@iiuc.ac.bd", emailVerified: true }), true);
+    assert.equal(canAccess({ email: "a@ac.bd", emailVerified: "true" }), false);
+    assert.equal(canAccess({ email: "a@ac.bd", emailVerified: true }), true);
 });
 test("note validation rejects blank fields and enforces limits", () => {
     assert.ok(validateNote("  ", "content"));
@@ -48,16 +47,49 @@ test("stats count notes, words and current month", () => {
     assert.equal(wordCount(" \n\t "), 0);
     assert.equal(wordCount("one\n two\tthree"), 3);
 });
-test("timestamp helper accepts Firestore timestamp and numeric timestamp", () => {
+test("timestamp helper accepts Firestore timestamp and preview number", () => {
     assert.equal(noteTime({ createdAt: { toMillis: () => 123 } }), 123);
     assert.equal(noteTime({ createdAt: 123 }), 123);
     assert.equal(noteTime({ createdAt: null }), 0);
 });
+test("MP5 preview registration does not create a real session", async () => {
+    let user;
+    const unsubscribe = preview.subscribeAuth(value => { user = value; });
+    await preview.register("trace@iiuc.ac.bd", "dummy123");
+    assert.equal(user, null);
+    await assert.rejects(preview.login("a@gmail.com"));
+    unsubscribe();
+});
+test("MP5 preview CRUD, ownership isolation, and sign-out", async () => {
+    let user;
+    const unsubscribe = preview.subscribeAuth(value => { user = value; });
+    await preview.login("first@iiuc.ac.bd");
+    const first = user;
+    await preview.saveNote(first, null, "  First note  ", "  Test body  ");
+    const [note] = await preview.loadNotes(first);
+    assert.equal(note.title, "First note");
+    assert.equal(note.userId, first.uid);
+    assert.deepEqual(Object.keys(note).sort(), ["content", "createdAt", "id", "title", "userId"]);
+    await preview.saveNote(first, note.id, "Updated", "Changed");
+    assert.equal((await preview.loadNotes(first))[0].createdAt, note.createdAt);
+    assert.equal((await preview.loadNotes(first))[0].title, "Updated");
+    await preview.logout();
+    assert.equal(user, null);
+    await assert.rejects(preview.loadNotes(first));
+    await preview.login("second@iiuc.ac.bd");
+    assert.deepEqual(await preview.loadNotes(user), []);
+    await assert.rejects(preview.removeNote(first, note.id));
+    await preview.login(first.email);
+    await preview.removeNote(first, note.id);
+    assert.deepEqual(await preview.loadNotes(first), []);
+    await preview.logout();
+    unsubscribe();
+});
 
 
 test("non-string email and note values do not crash validation", () => {
-    assert.equal(isValidEmail(42), false);
-    assert.equal(isValidEmail({}), false);
+    assert.equal(isAcBdEmail(42), false);
+    assert.equal(isAcBdEmail({}), false);
     assert.ok(validateNote(null, "body"));
     assert.ok(validateNote("title", 12));
 });
@@ -80,4 +112,39 @@ test("search trims input and preserves multiline note content", () => {
     const note = { id: "x", title: "Error", content: "Line one\n  Line two", createdAt: 1 };
     assert.equal(filterNotes([note], "  LINE TWO  ")[0], note);
     assert.equal(note.content, "Line one\n  Line two");
+});
+test("MP5 preview returns created ID and rejects missing or foreign note IDs", async () => {
+    let user;
+    const stop = preview.subscribeAuth(value => { user = value; });
+    await preview.login("audit-owner@ac.bd");
+    const first = user;
+    const id = await preview.saveNote(first, null, "Debug", "Fix");
+    assert.equal((await preview.loadNotes(first))[0].id, id);
+    assert.equal(await preview.saveNote(first, id, "Changed", "Fix"), id);
+    await assert.rejects(preview.saveNote(first, "missing", "No", "No"));
+    await preview.login("audit-other@ac.bd");
+    await assert.rejects(preview.saveNote(user, id, "Wrong", "Wrong"));
+    await assert.rejects(preview.removeNote(user, id));
+    await preview.login(first.email);
+    await preview.removeNote(first, id);
+    await assert.rejects(preview.removeNote(first, id));
+    await preview.logout();
+    stop();
+});
+
+test("general email syntax and institutional policy are separate", () => {
+    assert.equal(isValidEmail("name@gmail.com"), true);
+    assert.equal(isAcBdEmail("name@gmail.com"), false);
+    assert.equal(isAcBdEmail("name@dept.ac.bd"), true);
+});
+
+// Public samples contain no account data and remain separate from the private workspace.
+test("public sample notes support search and sorting without changing sample data", async () => {
+    const { sampleNotes } = await import("../src/lib/samples.js");
+    const ids = sampleNotes.map(note => note.id);
+    assert.equal(filterNotes(sampleNotes, "permission")[0].id, "permissions");
+    assert.deepEqual(filterNotes(sampleNotes, "not-a-real-example"), []);
+    assert.equal(filterNotes(sampleNotes, "", "oldest")[0].id, "routing");
+    assert.deepEqual(sampleNotes.map(note => note.id), ids);
+    assert.ok(sampleNotes.every(note => !Object.hasOwn(note, "userId")));
 });

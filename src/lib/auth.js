@@ -2,8 +2,14 @@ export function isValidEmail(email) {
     return /^[^\s@]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i.test(typeof email === "string" ? email.trim() : "");
 }
 
+export function isAcBdEmail(email) {
+    if (!isValidEmail(email)) return false;
+    const domain = email.trim().split("@")[1].toLowerCase();
+    return domain === "ac.bd" || domain.endsWith(".ac.bd");
+}
+
 export function canAccess(user) {
-    return Boolean(user?.emailVerified === true && isValidEmail(user.email));
+    return Boolean(user?.emailVerified === true && isAcBdEmail(user.email));
 }
 
 export function authMessage(error) {

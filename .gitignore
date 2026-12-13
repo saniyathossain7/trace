@@ -10,3 +10,7 @@ firebase-debug.log*
 
 # Firebase emulator logs
 *-debug.log
+
+.vercel/
+.vercel
+.env*

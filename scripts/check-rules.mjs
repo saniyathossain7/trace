@@ -54,10 +54,11 @@ function data(uid) {
 }
 
 try {
-    const owner = await account("owner", "example.org", true);
-    const other = await account("other", "example.net", true);
-    const unverified = await account("unverified", "example.org", false);
+    const owner = await account("owner", "example.ac.bd", true);
+    const other = await account("other", "ac.bd", true);
+    const unverified = await account("unverified", "example.ac.bd", false);
     const external = await account("external", "example.com", true);
+    const lookalike = await account("lookalike", "ac.bd.example.com", true);
     const guest = client("guest");
     const notes = collection(owner.db, "notes");
     let reference;
@@ -89,12 +90,14 @@ try {
     await check("oversized title denied", () => denied(() => updateDoc(reference, { title: "x".repeat(121) })));
     await check("missing field denied", () => denied(() => addDoc(notes, { title: "Incomplete", userId: owner.uid, createdAt: serverTimestamp() })));
     await check("unverified account denied", () => denied(() => addDoc(collection(unverified.db, "notes"), data(unverified.uid))));
-    await check("verified accounts from another domain can manage their own notes", async () => {
-        const own = await addDoc(collection(external.db, "notes"), data(external.uid));
-        assert.equal((await getDocFromServer(own)).data().userId, external.uid);
-        await updateDoc(own, { title: "Updated note" });
-        assert.equal((await getDocFromServer(own)).data().title, "Updated note");
-        await denied(() => getDocFromServer(doc(external.db, "notes", reference.id)));
+    await check("verified external domain create denied", () => denied(() => addDoc(collection(external.db, "notes"), data(external.uid))));
+    await check("verified external domain query denied", () => denied(() => getDocsFromServer(query(collection(external.db, "notes"), where("userId", "==", external.uid)))));
+    await check("verified lookalike domain denied", () => denied(() => addDoc(collection(lookalike.db, "notes"), data(lookalike.uid))));
+    await check("verified base-domain user can manage own notes", async () => {
+        const own = await addDoc(collection(other.db, "notes"), data(other.uid));
+        assert.equal((await getDocFromServer(own)).data().userId, other.uid);
+        await updateDoc(own, { title: "Updated base-domain note" });
+        assert.equal((await getDocFromServer(own)).data().title, "Updated base-domain note");
         await deleteDoc(own);
     });
     await check("unauthenticated access denied", () => denied(() => getDocFromServer(doc(guest.db, "notes", reference.id))));

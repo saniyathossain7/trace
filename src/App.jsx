@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { PublicLayout, WorkspaceLayout } from "./components/Layout";
 import Home from "./pages/Home";
+import SampleNotebook from "./pages/SampleNotebook";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import Notes from "./pages/Notes";
 import NotFound from "./pages/NotFound";
 import { noteError } from "./lib/notes";
 import { canAccess } from "./lib/auth";
-import { subscribeAuth, logout, loadNotes, saveNote, removeNote } from "./lib/firebase";
+import { subscribeAuth, logout, loadNotes, saveNote, removeNote, previewMode } from "@workspace";
 
 function PrivateRoute({ user, children }) {
     const location = useLocation();
@@ -51,7 +52,7 @@ function Workspace({ user, page }) {
     }
 
     const props = { notes, loading, error, onReload: reload };
-    return <WorkspaceLayout user={user} onSignOut={logout}>
+    return <WorkspaceLayout user={user} onSignOut={logout} previewMode={previewMode}>
         {page === "dashboard"
             ? <Dashboard user={user} {...props} />
             : <Notes {...props} onSave={handleSave} onRemove={handleRemove} />}
@@ -81,8 +82,9 @@ export default function App() {
     return <>
         {authError && <p className="message error" role="alert">{authError}</p>}
         <Routes>
-            <Route element={<PublicLayout user={user} />}>
+            <Route element={<PublicLayout user={user} previewMode={previewMode} />}>
                 <Route index element={<Home user={user} />} />
+                <Route path="demo" element={<SampleNotebook />} />
                 <Route path="login" element={<AuthPage key="login" mode="login" user={user} />} />
                 <Route path="register" element={<AuthPage key="register" mode="register" user={user} />} />
                 <Route path="*" element={<NotFound />} />
